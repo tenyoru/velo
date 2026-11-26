@@ -222,7 +222,7 @@ test "transfer Linux a completed native chunk wins cancellation and retains prog
     loop.executor.run();
     std.debug.assert(frame.coroutine.state == .native);
     while (loop.control.head.load(.acquire) == null) std.Thread.yield() catch {};
-    const progress = frame.coroutine.child.native.result;
+    const progress = frame.coroutine.child.get("native").result;
     frame.cancel();
     support.run(&loop);
     const result = try progress;

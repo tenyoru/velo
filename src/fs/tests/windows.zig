@@ -497,7 +497,7 @@ test "windows filesystem queued and inflight cancellation drain native packets i
                 if (queued) {
                     loop.executor.spawn(&frame.task);
                     loop.executor.run();
-                    std.debug.assert(frame.coroutine.storage.native.inner.operation.state == .queued);
+                    std.debug.assert(frame.coroutine.storage.get("native").inner.operation.state == .queued);
                 }
 
                 frame.coroutine.cancel();
@@ -524,13 +524,13 @@ test "windows filesystem queued and inflight cancellation drain native packets i
 
             for (&frames) |*frame| {
                 std.debug.assert(frame.result == null);
-                std.debug.assert(frame.coroutine.storage.native.inner.operation.state == .inflight);
+                std.debug.assert(frame.coroutine.storage.get("native").inner.operation.state == .inflight);
                 std.debug.assert(frame.task.outstanding_io == 1);
                 if (!shutdown) {
                     frame.coroutine.cancel();
                     frame.coroutine.cancel();
                 }
-                std.debug.assert(frame.coroutine.storage.native.inner.operation.registration.registered);
+                std.debug.assert(frame.coroutine.storage.get("native").inner.operation.registration.registered);
             }
 
             if (shutdown) loop.shutdown();

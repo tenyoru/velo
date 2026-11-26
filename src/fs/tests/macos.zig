@@ -159,7 +159,7 @@ test "macOS native positional roundtrip offsets EOF empty and dispatch" {
         finish(&loop, frame);
 
         try testing.expectEqual(0, try frame.getResult());
-        try testing.expectEqual(null, frame.coroutine.storage.native.inner.operation.primary);
+        try testing.expectEqual(null, frame.coroutine.storage.get("native").inner.operation.primary);
     }
     try testing.expectEqual(0, pool.outstanding);
     try testing.expectEqual(null, pool.queue.first);
@@ -238,7 +238,7 @@ test "macOS native rejection preserves access descriptor stream and offset error
         finish(&loop, &read);
 
         try testing.expectError(expected, read.getResult());
-        try testing.expect(read.coroutine.storage.native.inner.operation.primary.? < 0);
+        try testing.expect(read.coroutine.storage.get("native").inner.operation.primary.? < 0);
     }
 
     for ([_]fs.File{ read_only, invalid, socket }, [_]anyerror{
@@ -252,7 +252,7 @@ test "macOS native rejection preserves access descriptor stream and offset error
         finish(&loop, &write);
 
         try testing.expectError(expected, write.getResult());
-        try testing.expect(write.coroutine.storage.native.inner.operation.primary.? < 0);
+        try testing.expect(write.coroutine.storage.get("native").inner.operation.primary.? < 0);
     }
 
     for ([_]u64{ @as(u64, std.math.maxInt(i64)) + 1, std.math.maxInt(u64) }) |offset| {
@@ -266,7 +266,7 @@ test "macOS native rejection preserves access descriptor stream and offset error
             finish(&loop, frame);
 
             try testing.expectError(error.InvalidArgument, frame.getResult());
-            try testing.expectEqual(null, frame.coroutine.storage.native.inner.operation.primary);
+            try testing.expectEqual(null, frame.coroutine.storage.get("native").inner.operation.primary);
         }
     }
 
@@ -379,7 +379,7 @@ test "macOS native cancellation before submission acquires no AIO ownership" {
             support.run(&loop);
 
             try testing.expectError(error.OperationCanceled, frame.getResult());
-            try testing.expectEqual(null, frame.coroutine.storage.native.inner.operation.primary);
+            try testing.expectEqual(null, frame.coroutine.storage.get("native").inner.operation.primary);
             try testing.expectEqual(0, frame.task.outstanding_io);
 
             frame.coroutine.deinit();

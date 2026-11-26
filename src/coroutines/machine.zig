@@ -16,6 +16,7 @@
 const std = @import("std");
 const assert = std.debug.assert;
 const co = @import("root.zig");
+const Storage = @import("storage.zig").Storage;
 
 const Task = co.Task;
 const Poll = co.Poll;
@@ -34,7 +35,7 @@ pub fn Machine(comptime Ctx: type) type {
     return struct {
         ctx: Ctx,
         /// Pinned child storage; do not read/copy while pending, since workers may mutate it.
-        state: ?Ctx.State = null,
+        state: Storage(Ctx.State) = .{},
         /// Active child tag; null before `start` and after `.done`.
         tag: ?std.meta.Tag(Ctx.State) = null,
         started: bool = false,
@@ -81,12 +82,13 @@ pub fn Machine(comptime Ctx: type) type {
         fn apply(self: *Self, next: Next(Ctx)) ?Ctx.Result {
             switch (next) {
                 .done => |result| {
-                    self.state = null;
                     self.tag = null;
                     return result;
                 },
                 .go => |state| {
-                    self.state = state;
+                    switch (state) {
+                        inline else => |child, tag| self.state.get(@tagName(tag)).* = child,
+                    }
                     self.tag = state;
                     if (self.canceled) self.cancelChild();
                     return null;
@@ -96,11 +98,7 @@ pub fn Machine(comptime Ctx: type) type {
 
         fn active(self: *Self, comptime tag: std.meta.Tag(Ctx.State)) *@FieldType(Ctx.State, @tagName(tag)) {
             assert(self.tag == tag);
-            return field: {
-                // Union safety checks copy payloads, which may contain live worker results.
-                @setRuntimeSafety(false);
-                break :field &@field(self.state.?, @tagName(tag));
-            };
+            return self.state.get(@tagName(tag));
         }
 
         fn cancelChild(self: *Self) void {
@@ -190,7 +188,7 @@ test "machine starts after pinning and transitions through borrowed children" {
     ex.run();
 
     try std.testing.expectEqualStrings("swy", frame.getResult());
-    try std.testing.expectEqual(null, frame.coroutine.state);
+    try std.testing.expectEqual(null, frame.coroutine.tag);
     try std.testing.expectEqual(0, frame.task.outstanding_io);
 }
 

@@ -21,6 +21,7 @@
 const std = @import("std");
 const builtin = @import("builtin");
 const co = @import("../coroutines/root.zig");
+const Storage = @import("../coroutines/storage.zig").Storage;
 const fs = @import("root.zig");
 const Pool = @import("../workers/Pool.zig");
 const io = @import("../event/root.zig");
@@ -55,7 +56,7 @@ canceled: bool = false,
 started: bool = false,
 // Inspect only the tag while a worker may be writing the child's result/post fields.
 state: State = .idle,
-child: Child = undefined,
+child: Storage(Child) = .{},
 
 const State = enum { idle, prepare, native, read_file, read_stream, write_file, write_stream, done };
 const Child = union {
@@ -171,15 +172,11 @@ pub fn poll(self: *Transfer, task: *co.Task) co.Poll(Result) {
 
 fn active(self: *Transfer, comptime tag: State) *@FieldType(Child, @tagName(tag)) {
     assert(self.state == tag);
-    return field: {
-        // The separate tag guards access without Zig's payload-copying union safety check.
-        @setRuntimeSafety(false);
-        break :field &@field(self.child, @tagName(tag));
-    };
+    return self.child.get(@tagName(tag));
 }
 
 fn arm(self: *Transfer, comptime tag: State, child: @FieldType(Child, @tagName(tag))) void {
-    self.child = @unionInit(Child, @tagName(tag), child);
+    self.child.get(@tagName(tag)).* = child;
     self.state = tag;
 }
 

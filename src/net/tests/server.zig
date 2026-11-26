@@ -263,7 +263,7 @@ test "server backoff errors propagate after draining rather than reporting succe
         // Inject a timer failure into the acceptor's result handler.
         const acceptor = &server.coroutine.acceptor;
         acceptor.ctx.server = &server.coroutine;
-        acceptor.state = acceptor.ctx.backoff(error.SystemResources).go;
+        acceptor.state.get("drain").* = acceptor.ctx.backoff(error.SystemResources).go.drain;
         acceptor.tag = .drain;
         acceptor.started = true;
         try testing.expectError(error.SystemResources, loop.block(&server));

@@ -53,6 +53,8 @@ stackful fibers), so coroutines here are explicit state machines.
   handlers named after states, `start` after pinning, cancellation forwarded to later
   children, comptime handler-signature diagnostics; separate active tag avoids copying
   worker-owned payloads during polling/cancellation
+- `src/coroutines/storage.zig`: `Storage(U)`: raw aligned bytes for an externally tagged
+  child; access never touches a union safety tag, which would copy a worker-published payload
 - `src/coroutines/scope.zig`: `Scope(C)`: children as separate tasks in caller slots,
   void/E!void results, first error cancels, FIFO reservations win cancellation, `wait`
   drains reserved and running slots

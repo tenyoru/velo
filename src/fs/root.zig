@@ -36,6 +36,7 @@ const builtin = @import("builtin");
 
 const co = @import("../coroutines/root.zig");
 const Pool = @import("../workers/root.zig").Pool;
+const ChildStorage = @import("../coroutines/storage.zig").Storage;
 
 pub const worker = @import("worker.zig");
 pub const File = worker.File;
@@ -60,7 +61,7 @@ fn Dispatch(comptime name: []const u8, comptime capability: []const u8, comptime
     return struct {
         tag: Tag,
         /// Pinned child storage; inspect `tag`, not the payload, while pending.
-        storage: Storage,
+        storage: ChildStorage(Storage),
 
         const Self = @This();
         const Tag = enum { worker, native };
@@ -69,9 +70,9 @@ fn Dispatch(comptime name: []const u8, comptime capability: []const u8, comptime
         pub fn init(pool: *Pool, options: Options) Self {
             if (@field(pool.loop.file_ops, capability) and
                 (if (builtin.os.tag == .windows) options.file.flags.nonblocking else true))
-                return .{ .tag = .native, .storage = .{ .native = Native.init(pool, options) } };
+                return .{ .tag = .native, .storage = .init("native", Native.init(pool, options)) };
 
-            return .{ .tag = .worker, .storage = .{ .worker = Worker.init(pool, options) } };
+            return .{ .tag = .worker, .storage = .init("worker", Worker.init(pool, options)) };
         }
 
         pub fn poll(self: *Self, task: *co.Task) co.Poll(anyerror!T) {
@@ -94,11 +95,7 @@ fn Dispatch(comptime name: []const u8, comptime capability: []const u8, comptime
 
         fn active(self: *Self, comptime tag: Tag) *@FieldType(Storage, @tagName(tag)) {
             std.debug.assert(self.tag == tag);
-            return field: {
-                // Inspect only the separate tag while a worker may be publishing its result.
-                @setRuntimeSafety(false);
-                break :field &@field(self.storage, @tagName(tag));
-            };
+            return self.storage.get(@tagName(tag));
         }
     };
 }

@@ -52,7 +52,7 @@ test "filesystem data-only sync submits a datasync fsync SQE" {
         loop.executor.spawn(&frame.task);
         loop.executor.run();
 
-        const op = &frame.coroutine.storage.native.inner.operation;
+        const op = &frame.coroutine.storage.get("native").inner.operation;
         loop.pending.remove(&op.node);
         var sqe: linux.io_uring_sqe = undefined;
         op.prepare(&sqe, null);
@@ -155,7 +155,7 @@ test "filesystem forced uring returns native access and device errors without wo
 
     inline for (.{ &read, &denied, &write, &sync }) |frame| {
         try testing.expect(frame.coroutine.tag == .native);
-        try testing.expect(frame.coroutine.storage.native.inner.operation.primary.? < 0);
+        try testing.expect(frame.coroutine.storage.get("native").inner.operation.primary.? < 0);
 
         frame.coroutine.deinit();
     }
@@ -200,7 +200,7 @@ test "filesystem native SQEs and raw errno retain filesystem semantics without r
             loop.executor.spawn(&frame.task);
             loop.executor.run();
 
-            const op = &frame.coroutine.storage.native.inner.operation;
+            const op = &frame.coroutine.storage.get("native").inner.operation;
             loop.pending.remove(&op.node);
             var sqe: linux.io_uring_sqe = undefined;
             op.prepare(&sqe, null);
@@ -268,7 +268,7 @@ test "filesystem native cancellation before poll and queued never submits" {
             loop.executor.run();
 
             try testing.expectError(error.OperationCanceled, frame.getResult());
-            try testing.expectEqual(null, frame.coroutine.storage.native.inner.operation.primary);
+            try testing.expectEqual(null, frame.coroutine.storage.get("native").inner.operation.primary);
             try testing.expectEqual(null, loop.control.registrations.first);
 
             frame.coroutine.deinit();
@@ -299,7 +299,7 @@ test "filesystem native cancellation and shutdown retain both CQEs and successfu
             loop.executor.spawn(&frame.task);
             loop.executor.run();
 
-            const op = &frame.coroutine.storage.native.inner.operation;
+            const op = &frame.coroutine.storage.get("native").inner.operation;
             loop.pending.remove(&op.node);
             var sqe: linux.io_uring_sqe = undefined;
             op.prepare(&sqe, null);
