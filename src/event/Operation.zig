@@ -34,7 +34,7 @@ cancel_requested: bool = false,
 native: backend.OperationState = .init,
 registration: Control.Registration = .{ .cancel = cancelRegistered },
 
-pub const Kind = enum { connect, accept, send, recv, sendto, recvfrom, recvbatch, close, timeout, read_at, write_at, sync };
+pub const Kind = enum { connect, accept, send, recv, sendto, recvfrom, recvbatch, readable, close, timeout, read_at, write_at, sync };
 
 pub const Data = union(Kind) {
     connect: struct {
@@ -77,6 +77,10 @@ pub const Data = union(Kind) {
         datagrams: []Datagram,
         deadline: ?Timespec = null,
     },
+    readable: struct {
+        fd: Socket,
+        deadline: ?Timespec = null,
+    },
     close: struct {
         fd: Socket,
     },
@@ -103,7 +107,7 @@ pub fn Coroutine(comptime kind: Kind) type {
     const T = switch (kind) {
         .accept => Socket,
         .send, .recv, .sendto, .recvfrom, .recvbatch, .read_at, .write_at => usize,
-        .connect, .close, .timeout, .sync => void,
+        .connect, .readable, .close, .timeout, .sync => void,
     };
 
     return struct {
@@ -113,7 +117,7 @@ pub fn Coroutine(comptime kind: Kind) type {
 
         pub fn init(loop: *Loop, options: @FieldType(Data, @tagName(kind))) Self {
             const deadline = switch (kind) {
-                .connect, .accept, .send, .recv, .sendto, .recvfrom, .recvbatch => options.deadline,
+                .connect, .accept, .send, .recv, .sendto, .recvfrom, .recvbatch, .readable => options.deadline,
                 else => null,
             };
 
@@ -151,6 +155,12 @@ pub fn Coroutine(comptime kind: Kind) type {
                         op.completion = error.OperationCanceled;
 
                         return .{ .ready = error.OperationCanceled };
+                    }
+
+                    if (comptime kind == .readable and builtin.os.tag != .linux) {
+                        op.state = .done;
+                        op.completion = error.UnsupportedOperation;
+                        return .{ .ready = error.UnsupportedOperation };
                     }
 
                     if (comptime kind == .sendto or kind == .recvfrom) {

@@ -196,6 +196,7 @@ pub fn prepare(op: *io.Operation, sqe: *linux.io_uring_sqe, timer: ?*linux.io_ur
             native.message = batchMessage(&v.datagrams[0], &native.vector);
             sqe.prep_recvmsg(v.fd, &native.message, 0);
         },
+        .readable => |v| sqe.prep_poll_add(v.fd, linux.POLL.IN),
         .close => |v| sqe.prep_close(v.fd),
         .timeout => unreachable,
         .read_at => |v| sqe.prep_read(v.file.handle, v.buffer[0..@min(v.buffer.len, std.math.maxInt(i32))], v.offset),

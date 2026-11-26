@@ -445,7 +445,7 @@ pub const Loop = struct {
                     break :blk fd;
                 },
                 .close => |v| c.close(v.fd),
-                .timeout, .read_at, .write_at, .sync => unreachable,
+                .timeout, .read_at, .write_at, .sync, .readable => unreachable,
             };
 
             const e = c.errno(result);
@@ -631,7 +631,7 @@ fn fileOperation(op: *const io.Operation) bool {
 fn socket(op: *const io.Operation) c.fd_t {
     return switch (op.data) {
         inline .connect, .accept, .send, .recv, .sendto, .recvfrom, .recvbatch, .close => |v| v.fd,
-        .timeout, .read_at, .write_at, .sync => unreachable,
+        .timeout, .read_at, .write_at, .sync, .readable => unreachable,
     };
 }
 

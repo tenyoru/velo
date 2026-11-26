@@ -151,6 +151,10 @@ stackful fibers), so coroutines here are explicit state machines.
   and streams; bounded worker kernel copies (copy_file_range/sendfile/splice), async buffered
   fallback, explicit offsets, retained progress/unwritten input, worker-local SIGPIPE handling;
   `fs` imports `net` for `net.Stream`, never the reverse
+- `src/fs/Watch.zig`: Linux inotify directory watches, `Next` over shared readable
+  operations (io_uring POLL_ADD / epoll); unsupported on macOS/Windows. Tests use
+  `.scratch/watch/`; close fixture directory handles before asserting DELETE_SELF,
+  which Linux defers until the removed inode's last open handle closes.
 - `src/fs/tests/portable.zig`, `linux.zig`: portable contracts and Linux backend tests;
   `support.zig` shares frame completion and the positional roundtrip
 - `src/fs/tests/windows.zig`, `macos.zig`: native platform file tests;
@@ -295,6 +299,8 @@ Entries were checked on 2026-10-16 (Tokio, Go, and Ochi later).
 - **Ochi** (Zig 0.16, Apache-2.0, inspected `ffa7366a0b9e0ff1cc6fc8ea84c6e9758a932d95`):
   [`docs/internal/fibers.md`](https://github.com/ochi-team/ochi/blob/ffa7366a0b9e0ff1cc6fc8ea84c6e9758a932d95/docs/internal/fibers.md)
   consumer workload: per-object flush timers, merge pool, shutdown drain
+- **Directory notifications:** [inotify(7)](https://man7.org/linux/man-pages/man7/inotify.7.html):
+  close-write, rename-over as MOVED_TO, queue overflow and inode watch lifetimes.
 - **io_uring:** [Lord of the io_uring](https://unixism.net/loti/);
   [io_uring_setup(2)](https://man7.org/linux/man-pages/man2/io_uring_setup.2.html)
   feature flags, NODROP completion retention, overflow handling;

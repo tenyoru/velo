@@ -49,6 +49,7 @@ pub const Allocate = worker.Allocate;
 pub const ReadAt = Dispatch("ReadAt", "read", usize);
 pub const WriteAt = Dispatch("WriteAt", "write", usize);
 pub const Sync = Dispatch("Sync", "sync", void);
+pub const Watch = @import("Watch.zig");
 pub const Transfer = @import("transfer.zig");
 
 fn Dispatch(comptime name: []const u8, comptime capability: []const u8, comptime T: type) type {

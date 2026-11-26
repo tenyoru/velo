@@ -144,7 +144,7 @@ fn start(state: *State) !void {
         if (op.data == .timeout or op.native.epoll.prepared or blocked(op)) continue;
 
         op.native.epoll.prepared = true;
-        if (op.data == .connect or op.data == .accept) {
+        if (op.data == .connect or op.data == .accept or op.data == .readable) {
             if (configure(socket(op))) |e| {
                 try fail(state, op, e);
                 continue;
@@ -291,6 +291,15 @@ fn attempt(state: *State, op: *io.Operation) !void {
                 break :blk rc;
             },
             .recvbatch => |v| @import("Uring.zig").receiveBatch(v.fd, v.datagrams),
+            .readable => |v| blk: {
+                var fds = [_]linux.pollfd{.{ .fd = v.fd, .events = linux.POLL.IN, .revents = 0 }};
+                const rc = linux.poll(&fds, 1, 0);
+                if (linux.errno(rc) == .SUCCESS and rc == 0) {
+                    try arm(state, op);
+                    return;
+                }
+                break :blk rc;
+            },
             .close => |v| linux.close(v.fd),
             .timeout, .read_at, .write_at, .sync => unreachable,
         };
@@ -488,13 +497,13 @@ fn pollable(op: *const io.Operation) bool {
 
 fn socket(op: *const io.Operation) linux.fd_t {
     return switch (op.data) {
-        inline .connect, .accept, .send, .recv, .sendto, .recvfrom, .recvbatch, .close => |v| v.fd,
+        inline .connect, .accept, .send, .recv, .sendto, .recvfrom, .recvbatch, .readable, .close => |v| v.fd,
         .timeout, .read_at, .write_at, .sync => unreachable,
     };
 }
 
 fn direction(op: *const io.Operation) u32 {
-    return if (op.data == .recv or op.data == .recvfrom or op.data == .recvbatch or op.data == .accept)
+    return if (op.data == .recv or op.data == .recvfrom or op.data == .recvbatch or op.data == .accept or op.data == .readable)
         linux.EPOLL.IN
     else
         linux.EPOLL.OUT;

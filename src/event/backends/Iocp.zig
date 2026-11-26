@@ -128,7 +128,7 @@ pub fn closeSocket(fd: io.Socket) io.Error!void {
 fn socketOf(op: *io.Operation) usize {
     return switch (op.data) {
         inline .connect, .accept, .send, .recv, .sendto, .recvfrom, .recvbatch, .close => |v| v.fd,
-        .timeout, .read_at, .write_at, .sync => unreachable,
+        .timeout, .read_at, .write_at, .sync, .readable => unreachable,
     };
 }
 
