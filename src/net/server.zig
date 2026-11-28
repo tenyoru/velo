@@ -16,6 +16,14 @@ const co = @import("../coroutines/root.zig");
 const net = @import("root.zig");
 
 pub fn Server(comptime connect: anytype) type {
+    return ServerFor(connect, net.Listener, net.Address);
+}
+
+pub fn UnixServer(comptime connect: anytype) type {
+    return ServerFor(connect, net.UnixListener, net.UnixAddress);
+}
+
+fn ServerFor(comptime connect: anytype, comptime Listener: type, comptime Address: type) type {
     const signature = "Server needs `fn (Context, net.Stream) Handler`, found " ++ @typeName(@TypeOf(connect));
     const info = switch (@typeInfo(@TypeOf(connect))) {
         .@"fn" => |info| info,
@@ -38,7 +46,7 @@ pub fn Server(comptime connect: anytype) type {
 
     return struct {
         loop: *io.Loop,
-        listener: net.Listener,
+        listener: Listener,
         context: Context,
         connections: Connections,
         acceptor: co.Machine(Acceptor),
@@ -51,7 +59,7 @@ pub fn Server(comptime connect: anytype) type {
         pub const Slot = Connections.Slot;
         pub const Result = io.Error!void;
 
-        pub const Options = net.Listener.Options;
+        pub const Options = Listener.Options;
 
         pub const Stats = struct {
             accepted: usize = 0,
@@ -171,9 +179,9 @@ pub fn Server(comptime connect: anytype) type {
             }
         };
 
-        /// Binds and listens; `listener.address` reports the bound port.
+        /// Binds and listens; IP listeners report the bound port in `listener.address`.
         /// At least one slot is required; empty storage returns InvalidArgument.
-        pub fn init(loop: *io.Loop, address: net.Address, context: Context, slots: []Slot, options: Options) io.Error!Self {
+        pub fn init(loop: *io.Loop, address: Address, context: Context, slots: []Slot, options: Options) io.Error!Self {
             if (slots.len == 0) return error.InvalidArgument;
             return .{
                 .loop = loop,

@@ -22,7 +22,21 @@ pub const OperationState = struct {
     expired: bool = false,
     cancel_requested: bool = false,
     accept_socket: io.Socket = w.INVALID_SOCKET,
+    // SOCKADDR_STORAGE covers sockaddr_un too; AcceptEx needs 16 extra bytes per address.
     accept_buffer: [2 * (@sizeOf(ws.sockaddr.storage) + 16)]u8 = undefined,
+};
+
+/// AF_UNIX uses ordinary connect rather than velo's IP ConnectEx path.
+/// Run on a worker: a claimed blocking connect must finish before its storage is released.
+pub const UnixConnect = struct {
+    fd: io.Socket,
+    address: *const io.SockAddr,
+    address_len: io.SockLen,
+
+    pub fn run(self: UnixConnect, _: std.Io) io.Error!void {
+        if (w.connect(self.fd, self.address, @intCast(self.address_len)) != 0)
+            return mapped(@bitCast(w.WSAGetLastError()));
+    }
 };
 
 pub fn errno(result: ?i32) ?u32 {
@@ -74,6 +88,13 @@ pub fn tcpSocket(family: io.AddressFamily) io.Error!io.Socket {
         0,
         w.WSA_FLAG_OVERLAPPED | w.WSA_FLAG_NO_HANDLE_INHERIT,
     );
+    if (fd == w.INVALID_SOCKET) return mapped(@bitCast(w.WSAGetLastError()));
+
+    return fd;
+}
+
+pub fn unixSocket() io.Error!io.Socket {
+    const fd = w.WSASocketW(ws.AF.UNIX, ws.SOCK.STREAM, 0, null, 0, w.WSA_FLAG_OVERLAPPED | w.WSA_FLAG_NO_HANDLE_INHERIT);
     if (fd == w.INVALID_SOCKET) return mapped(@bitCast(w.WSAGetLastError()));
 
     return fd;
@@ -521,7 +542,7 @@ pub const Loop = struct {
             loop.finish(op, @bitCast(w.WSAGetLastError()), 0);
             return;
         }
-        if (address.family != ws.AF.INET and address.family != ws.AF.INET6) {
+        if (address.family != ws.AF.INET and address.family != ws.AF.INET6 and address.family != ws.AF.UNIX) {
             loop.finish(op, 10047, 0);
             return;
         }
@@ -557,7 +578,7 @@ pub const Loop = struct {
         op.native.accept_socket = w.WSASocketW(
             address.family,
             ws.SOCK.STREAM,
-            ws.IPPROTO.TCP,
+            if (address.family == ws.AF.UNIX) 0 else ws.IPPROTO.TCP,
             null,
             0,
             w.WSA_FLAG_OVERLAPPED | w.WSA_FLAG_NO_HANDLE_INHERIT,

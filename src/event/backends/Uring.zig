@@ -62,6 +62,14 @@ pub fn tcpSocket(family: io.AddressFamily) io.Error!io.Socket {
     return @intCast(rc);
 }
 
+pub fn unixSocket() io.Error!io.Socket {
+    const rc = linux.socket(linux.AF.UNIX, linux.SOCK.STREAM | linux.SOCK.CLOEXEC, 0);
+    const e = linux.errno(rc);
+    if (e != .SUCCESS) return mapError(e);
+
+    return @intCast(rc);
+}
+
 pub fn udpSocket(family: io.AddressFamily) io.Error!io.Socket {
     const rc = linux.socket(
         if (family == .ipv4) linux.AF.INET else linux.AF.INET6,

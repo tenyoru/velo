@@ -115,6 +115,7 @@ pub fn deadlineIn(duration: Timespec) Error!Timespec {
 
 pub const AddressFamily = enum { ipv4, ipv6 };
 pub const tcpSocket = backend.tcpSocket;
+pub const unixSocket = backend.unixSocket;
 pub const udpSocket = backend.udpSocket;
 
 pub const ShutdownHow = enum { read, write, both };

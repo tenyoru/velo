@@ -103,6 +103,8 @@ pub extern "ws2_32" fn bind(usize, *const SockAddr, i32) callconv(.winapi) i32;
 
 pub extern "ws2_32" fn listen(usize, i32) callconv(.winapi) i32;
 
+pub extern "ws2_32" fn connect(usize, *const SockAddr, i32) callconv(.winapi) i32;
+
 pub extern "ws2_32" fn accept(usize, ?*SockAddr, ?*i32) callconv(.winapi) usize;
 
 pub extern "ws2_32" fn getsockname(usize, *SockAddr, *i32) callconv(.winapi) i32;

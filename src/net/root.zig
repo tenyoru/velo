@@ -1,4 +1,4 @@
-//! TCP conveniences over `velo.event` socket helpers and operations: parsed addresses,
+//! IP and Unix stream conveniences over `velo.event` socket helpers and operations: parsed addresses,
 //! listeners, streams with a shared deadline, connects that own their socket until success,
 //! short-transfer loops, and `Server`.
 //! Initialize the loop first; close sockets after their operations and before loop deinit.
@@ -10,6 +10,10 @@ const co = @import("../coroutines/root.zig");
 pub const SendAll = @import("stream.zig").SendAll;
 pub const ReadExact = @import("stream.zig").ReadExact;
 pub const Server = @import("server.zig").Server;
+pub const UnixServer = @import("server.zig").UnixServer;
+pub const UnixAddress = @import("unix.zig").UnixAddress;
+pub const UnixListener = @import("unix.zig").UnixListener;
+pub const UnixDial = @import("unix.zig").UnixDial;
 
 /// IPv4 or IPv6 address and port: `try .parseLiteral("127.0.0.1:8080")`, `"[::1]:8080"`;
 /// format with `{f}`.
@@ -195,6 +199,7 @@ pub const Dial = struct {
 
 test {
     _ = @import("tests/tcp.zig");
+    _ = @import("tests/unix.zig");
     _ = @import("tests/stream.zig");
     _ = @import("tests/server.zig");
 }

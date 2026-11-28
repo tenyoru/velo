@@ -5,7 +5,7 @@ machines: nothing switches stacks.
 
 - **Coroutines:** `Machine` for sequential operations, `Join`/`Race` for composition,
   `Scope` for child tasks, plus channels and synchronization primitives.
-- **I/O:** TCP, UDP, timers, files, and file/stream transfers with cancellation;
+- **I/O:** TCP, UDP, Unix stream sockets, timers, files, and file/stream transfers with cancellation;
   socket deadlines and timeouts.
 - **Workers:** a blocking pool, one-loop-per-thread groups, and bounded cross-thread
   mailboxes, with optional CPU affinity and Linux NUMA placement.

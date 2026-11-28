@@ -55,6 +55,21 @@ pub fn tcpSocket(family: io.AddressFamily) io.Error!io.Socket {
     return fd;
 }
 
+pub fn unixSocket() io.Error!io.Socket {
+    const fd = while (true) {
+        const rc = c.socket(c.AF.UNIX, c.SOCK.STREAM, 0);
+        const e = c.errno(rc);
+        if (e == .INTR) continue;
+        if (e != .SUCCESS) return mapError(e);
+        break rc;
+    };
+    errdefer _ = c.close(fd);
+
+    if (configureCreated(fd)) |e| return mapError(e);
+
+    return fd;
+}
+
 pub fn udpSocket(family: io.AddressFamily) io.Error!io.Socket {
     const fd = while (true) {
         const rc = c.socket(

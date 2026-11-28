@@ -102,12 +102,19 @@ stackful fibers), so coroutines here are explicit state machines.
 - `src/net/root.zig`: `velo.net`; `Address` (std `IpAddress`), `NativeAddress`, `Listener`,
   `Stream` with a shared deadline, `Dial` closing its socket unless connected; raw socket
   operations and helpers stay in `velo.event`, which must not import this directory
+- `src/net/unix.zig`: pathname Unix stream sockets: `UnixAddress`, `UnixListener`, `UnixDial`;
+  the caller owns the socket file and directory permissions (on Windows, the directory ACL).
+  Windows dials need a worker pool (blocking `connect`, no deadline); Linux and macOS use
+  `event.Connect`. `UnixServer(connect)` is `Server` over a `UnixListener`
 - `src/net/stream.zig`: `SendAll`/`ReadExact` short-transfer loops
 - `src/net/server.zig`: `Server(connect)`: acceptor `Machine` (reserve, accept, backoff,
   drain) over a `Scope` of connections; nonempty slots, server-owned stream close,
   isolated handler errors and propagated backoff-timer errors
 - `src/net/tests/tcp.zig`: address conversion, listener/dial/stream exchange,
   refused and pre-canceled dials
+- `src/net/tests/unix.zig`: Unix exchange and half-close, missing paths, address limits, two
+  clients, pending-accept and `UnixServer` cancellation; sockets live in `testing.tmpDir` by a
+  relative path, since absolute temporary paths overflow `sun_path`
 - `src/net/tests/stream.zig`: partial progress, EOF, half-close and canceled stream helpers
 - `src/net/tests/server.zig`: slot backpressure, handler errors, live/pre-poll
   cancellation, empty-slot rejection and backoff errors; deadline-bounded client scripts
